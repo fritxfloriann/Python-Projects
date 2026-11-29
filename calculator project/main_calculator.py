@@ -283,7 +283,7 @@ class CalculatorApp:
         self.calculator = Calculator()
         self.operator_buttons = {}          # "+" -> its Button, so we can highlight it
 
-        window.title("Calculator Main")
+        window.title("Main Calculator")
         window.resizable(False, False)
 
         self.frame = tkinter.Frame(window)
