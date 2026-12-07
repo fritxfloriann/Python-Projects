@@ -2,37 +2,29 @@
 import tkinter
 import tkinter.font
 from decimal import ROUND_HALF_UP, Context, Decimal
-from operator import add, mul, sub, truediv
+from operator import add, mul, sub, truediv                                                                       
 
-# ---------------------------------------------------------------------------
-# Part 1: calculator logic (no tkinter in this part)
-# ---------------------------------------------------------------------------
-
-DIGITS = tuple("0123456789")      # a tuple, so "" is not "in" it (a string would say yes)
+DIGITS = tuple("0123456789")                                                              
 OPERATIONS = {"+": add, "-": sub, "×": mul, "÷": truediv}
 
-MAX_DIGITS = 9                    # digits you can type, and digits shown in a result
-ERROR_TEXT = "Math Error"
-
-# Results are rounded to MAX_DIGITS significant digits for DISPLAY only.
-# The calculator itself keeps the full-precision number.
+MAX_DIGITS = 9                                                                       
+ERROR_TEXT = "Math Error"                                                               
+                                                        
 DISPLAY_CONTEXT = Context(prec=MAX_DIGITS, rounding=ROUND_HALF_UP)
-
 
 def format_number(number):
     """Turn a Decimal into display text: at most 9 significant digits, no trailing zeros."""
     rounded = DISPLAY_CONTEXT.create_decimal(number).normalize()
     if rounded == 0:
-        return "0"                      # also hides a negative zero
+        return "0"                                                  
     if -4 <= rounded.adjusted() < MAX_DIGITS:
-        return format(rounded, "f")     # plain notation, e.g. 0.3 or 1234.5
-    return format(rounded, "e")         # scientific notation, e.g. 1.5e+12
+        return format(rounded, "f")                                         
+    return format(rounded, "e")                                            
 
 
 def calculate(left, symbol, right):
     """Apply one operator to two Decimals. Raises ArithmeticError, e.g. for 1 ÷ 0."""
     return OPERATIONS[symbol](left, right)
-
 
 class Calculator:
     """The calculator's brain: it holds the state and knows what every button does.
@@ -50,22 +42,22 @@ class Calculator:
 
     def clear(self):
         """AC: forget everything, including an error."""
-        # The number being typed, as text such as "12." or "-0.5".
-        # None means the screen shows a calculated number instead.
+                                                                  
+                                                                  
         self.entry = "0"
-        # The calculated number on the screen (used while entry is None).
-        # Kept at full precision; only the display rounds it.
+                                                                         
+                                                             
         self.number = Decimal(0)
-        # A calculation waiting for its second number: the "5 +" in 5 + 3.
+                                                                          
         self.left = None
         self.operator = None
-        # True right after an operator key, until the next number is started.
+                                                                             
         self.awaiting_operand = False
-        # (operator, number) that pressing "=" again applies once more.
+                                                                       
         self.repeat = None
         self.error = False
 
-    # --- what the GUI reads -------------------------------------------------
+                                                                              
 
     @property
     def display_text(self):
@@ -85,14 +77,11 @@ class Calculator:
         """The number on the screen, as a Decimal."""
         if self.entry is not None:
             return Decimal(self.entry)
-        return self.number
-
-    # --- the one entry point: mouse clicks and key presses both end up here ---
-
+        return self.number                                                                           
     def press(self, key):
         """Handle one button, named by its label: "7", ".", "÷", "=", "AC", "+/-", "%", "⌫"."""
         if self.error:
-            # After "Math Error" only AC or a number key gets the calculator going again.
+                                                                                         
             if key != "AC" and key != "." and key not in DIGITS:
                 return
             self.clear()
@@ -114,20 +103,18 @@ class Calculator:
                 self.press_percent()
             elif key == "⌫":
                 self.press_backspace()
-        except ArithmeticError:         # division by zero, overflow, ...
+        except ArithmeticError:                                          
             self.clear()
-            self.error = True
-
-    # --- typing numbers -----------------------------------------------------
+            self.error = True                                                                           
 
     def press_digit(self, digit):
         self.awaiting_operand = False
         if self.entry is None:
-            self.entry = digit                          # start a new number
+            self.entry = digit                                              
         elif self.entry in ("0", "-0"):
-            self.entry = self.entry[:-1] + digit        # replace a lone leading zero
+            self.entry = self.entry[:-1] + digit                                     
         elif sum(char.isdigit() for char in self.entry) < MAX_DIGITS:
-            self.entry += digit                         # (extra digits are ignored)
+            self.entry += digit                                                     
 
     def press_decimal_point(self):
         self.awaiting_operand = False
@@ -138,37 +125,35 @@ class Calculator:
 
     def press_backspace(self):
         if self.entry is None:
-            return                      # a calculated result can't be edited
+            return                                                           
         self.entry = self.entry[:-1]
         if self.entry in ("", "-"):
             self.entry = "0"
 
     def press_plus_minus(self):
-        if self.entry is not None:                      # typing: flip the sign of the text
+        if self.entry is not None:                                                         
             if self.entry.startswith("-"):
                 self.entry = self.entry[1:]
             else:
                 self.entry = "-" + self.entry
-        elif self.awaiting_operand:                     # 5 × +/- 3 : a negative second number
+        elif self.awaiting_operand:                                                           
             self.entry = "-0"
             self.awaiting_operand = False
-        else:                                           # a calculated number
+        else:                                                                
             self.number = -self.number
 
     def press_percent(self):
         self.number = self.current_value() / 100
         self.entry = None
-        self.awaiting_operand = False
-
-    # --- operators and equals -----------------------------------------------
+        self.awaiting_operand = False                                                                     
 
     def press_operator(self, symbol):
         if self.operator is not None and not self.awaiting_operand:
-            # 5 + 3 ×  ->  finish 5 + 3 first (the screen shows 8), then start the ×
+                                                                                    
             self.number = calculate(self.left, self.operator, self.current_value())
         elif self.operator is None:
             self.number = self.current_value()
-        # else: 5 + ×  ->  there is no second number yet, so just swap the operator
+                                                                                   
         self.entry = None
         self.left = self.number
         self.operator = symbol
@@ -176,28 +161,23 @@ class Calculator:
 
     def press_equals(self):
         current = self.current_value()
-        if self.operator is not None:                   # 5 + 3 =
+        if self.operator is not None:                            
             left, symbol, right = self.left, self.operator, current
-        elif self.repeat is not None:                   # = again: repeat the last operation
+        elif self.repeat is not None:                                                       
             symbol, right = self.repeat
             left = current
-        else:                                           # nothing to calculate: just end typing
+        else:                                                                                  
             self.number = current
             self.entry = None
             return
 
-        self.number = calculate(left, symbol, right)    # may raise ArithmeticError
+        self.number = calculate(left, symbol, right)                               
         self.repeat = (symbol, right)
         self.entry = None
         self.left = None
         self.operator = None
         self.awaiting_operand = False
-
-
-# ---------------------------------------------------------------------------
-# Part 2: the tkinter window
-# ---------------------------------------------------------------------------
-
+                                                                                                                                                                            
 BUTTON_VALUES = [
     ["AC", "+/-", "%", "÷"],
     ["7", "8", "9", "×"],
@@ -216,8 +196,7 @@ COLOR_BLACK = "#000000"
 COLOR_DARK_GREY = "#505050"
 COLOR_ORANGE = "#FF9500"
 COLOR_WHITE = "#FFFFFF"
-
-# Colours for each kind of button. The "active" colours show while it is pressed.
+                                                                                 
 STYLE_TOP = {
     "foreground": COLOR_BLACK, "background": COLOR_LIGHT_GREY,
     "activeforeground": COLOR_BLACK, "activebackground": "#F2F2F2",
@@ -234,9 +213,8 @@ STYLE_NUMBER = {
 DISPLAY_FONT_FAMILY = "Arial"
 DISPLAY_FONT_SIZE = 45
 MIN_DISPLAY_FONT_SIZE = 16
-DISPLAY_PADDING = 12              # pixels between the text and the edge of the display
-
-# Special keys, by tkinter's key name (event.keysym).
+DISPLAY_PADDING = 12                                                                   
+                                                     
 KEYSYM_TO_BUTTON = {
     "Return": "=",
     "KP_Enter": "=",
@@ -250,8 +228,7 @@ KEYSYM_TO_BUTTON = {
     "KP_Decimal": ".",
     **{f"KP_{digit}": digit for digit in DIGITS},
 }
-
-# Ordinary typed characters (event.char).
+                                    
 CHAR_TO_BUTTON = {
     "+": "+",
     "-": "-",
@@ -265,7 +242,6 @@ CHAR_TO_BUTTON = {
     **{digit: digit for digit in DIGITS},
 }
 
-
 def button_style(value):
     """Pick the colours for a button."""
     if value in TOP_SYMBOLS:
@@ -274,14 +250,13 @@ def button_style(value):
         return STYLE_RIGHT
     return STYLE_NUMBER
 
-
 class CalculatorApp:
     """The tkinter window. It only draws things and forwards button presses."""
 
     def __init__(self, window):
         self.window = window
         self.calculator = Calculator()
-        self.operator_buttons = {}          # "+" -> its Button, so we can highlight it
+        self.operator_buttons = {}                                                     
 
         window.title("Main Calculator")
         window.resizable(False, False)
@@ -293,13 +268,12 @@ class CalculatorApp:
 
         window.bind_all("<Key>", self.on_key_press)
 
-        window.update_idletasks()           # let tkinter work out the layout so we can measure it
+        window.update_idletasks()                                                                 
         self.lock_display_size()
         self.centre_window()
         self.refresh()
 
-    # --- building the window -------------------------------------------------
-
+                                                                         
     def create_display(self):
         self.display_font = tkinter.font.Font(
             root=self.window, family=DISPLAY_FONT_FAMILY, size=DISPLAY_FONT_SIZE
@@ -325,7 +299,7 @@ class CalculatorApp:
                     font=("Arial", 30),
                     width=COLUMN_COUNT - 1,
                     height=1,
-                    takefocus=False,        # so Tab/Space can't press a button by accident
+                    takefocus=False,                                                       
                     command=lambda value=value: self.press(value),
                     **button_style(value),
                 )
@@ -344,9 +318,7 @@ class CalculatorApp:
         height = self.window.winfo_reqheight()
         x = (self.window.winfo_screenwidth() - width) // 2
         y = (self.window.winfo_screenheight() - height) // 2
-        self.window.geometry(f"{width}x{height}+{x}+{y}")
-
-    # --- input: mouse and keyboard both come through press() -----------------
+        self.window.geometry(f"{width}x{height}+{x}+{y}")                                                                          
 
     def press(self, key):
         self.calculator.press(key)
@@ -356,9 +328,7 @@ class CalculatorApp:
         key = KEYSYM_TO_BUTTON.get(event.keysym) or CHAR_TO_BUTTON.get(event.char)
         if key is not None:
             self.press(key)
-            return "break"              # handled: stop tkinter from also acting on this key
-
-    # --- output: show the calculator's state ---------------------------------
+            return "break"                                                                                                                                              
 
     def refresh(self):
         text = self.calculator.display_text
@@ -383,12 +353,10 @@ class CalculatorApp:
             else:
                 button.config(background=COLOR_ORANGE, foreground=COLOR_WHITE)
 
-
 def main():
     window = tkinter.Tk()
     CalculatorApp(window)
     window.mainloop()
-
 
 if __name__ == "__main__":
     main()
